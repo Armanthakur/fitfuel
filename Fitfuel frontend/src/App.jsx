@@ -1,122 +1,80 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState } from "react";
+import Chef from "./components/Chef";
 
-function App() {
-  const [count, setCount] = useState(0)
+const API = import.meta.env.VITE_API_URL;
+
+export default function App() {
+  const [form, setForm] = useState({
+    age: 24, sex: "male", height: 175, weight: 69,
+    activity: "moderate", goal: "gain",
+  });
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState("");
+
+  const handleChange = (e) =>
+    setForm({ ...form, [e.target.name]: e.target.value });
+
+  const handleSubmit = async () => {
+    setError("");
+    try {
+      const res = await fetch(`${API}/api/targets`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...form,
+          age: Number(form.age),
+          height: Number(form.height),
+          weight: Number(form.weight),
+        }),
+      });
+      if (!res.ok) throw new Error("Request failed");
+      setResult(await res.json());
+    } catch {
+      setError("Something went wrong. Is the server running?");
+    }
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
+    <div style={{ maxWidth: 400, margin: "40px auto" }}>
+      <h1>FitFuel</h1>
+
+      <label>Age <input name="age" type="number" value={form.age} onChange={handleChange} /></label><br />
+      <label>Sex
+        <select name="sex" value={form.sex} onChange={handleChange}>
+          <option value="male">Male</option>
+          <option value="female">Female</option>
+        </select>
+      </label><br />
+      <label>Height (cm) <input name="height" type="number" value={form.height} onChange={handleChange} /></label><br />
+      <label>Weight (kg) <input name="weight" type="number" value={form.weight} onChange={handleChange} /></label><br />
+      <label>Activity
+        <select name="activity" value={form.activity} onChange={handleChange}>
+          <option value="sedentary">Sedentary</option>
+          <option value="light">Lightly active</option>
+          <option value="moderate">Moderately active</option>
+          <option value="very">Very active</option>
+        </select>
+      </label><br />
+      <label>Goal
+        <select name="goal" value={form.goal} onChange={handleChange}>
+          <option value="lose">Lose weight</option>
+          <option value="maintain">Maintain</option>
+          <option value="gain">Gain weight</option>
+        </select>
+      </label><br /><br />
+
+      <button onClick={handleSubmit}>Calculate</button>
+
+      {error && <p style={{ color: "red" }}>{error}</p>}
+      {result && (
         <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
+          <p>BMI: {result.bmi} ({result.bmiCategory})</p>
+          <p>BMR: {result.bmr} kcal</p>
+          <p>Calories: {result.calories} kcal/day</p>
+          <p>Protein: {result.protein} g/day</p>
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      )}
+      <Chef targets={result} />
+    </div>
+  );
 }
-
-export default App
